@@ -13,3 +13,6 @@ vite.config.ts
 package-lock.json
 dist/**/*.map
 dist/host-tests.cjs
+docs/**
+releases/**
+**/.DS_Store

@@ -3,3 +3,4 @@ dist/
 artifacts/
 .vscode-test/
 *.tsbuildinfo
+releases/
