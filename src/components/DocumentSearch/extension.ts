@@ -1,4 +1,5 @@
 import { Extension } from '@tiptap/core';
+import { revealSearchRange } from '@/lib/searchScroll';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -84,6 +85,15 @@ export function revealMatch(editor: Editor, index: number) {
   const tr = editor.state.tr.setMeta(searchKey, { current: index }).setMeta('addToHistory', false);
   tr.setSelection(TextSelection.create(tr.doc, match.from, match.to));
   editor.view.dispatch(tr.scrollIntoView());
+  // ProseMirror skips native scrolling when the DOM selection is in the find input.
+  // Use its document positions to reveal the exact match while keeping that input focused.
+  const boundary = editor.view.dom.closest<HTMLElement>('.document-scroll');
+  if (boundary) {
+    const start = editor.view.domAtPos(match.from), end = editor.view.domAtPos(match.to);
+    const range = document.createRange();
+    range.setStart(start.node, start.offset); range.setEnd(end.node, end.offset);
+    revealSearchRange(range, boundary);
+  }
 }
 
 export function replaceMatches(editor: Editor, replacement: string, all = false): boolean {

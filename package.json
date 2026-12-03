@@ -2,7 +2,7 @@
   "name": "vscode-editor-minmd",
   "displayName": "MinMD 文档编辑器",
   "description": "在 VS Code 中像写文档一样查看和编辑 Markdown，支持表格、代码块、图片和 Mermaid。",
-  "version": "0.1.1",
+  "version": "0.1.4",
   "publisher": "tingxi8087",
   "license": "MIT",
   "engines": {
@@ -18,7 +18,9 @@
     "minmd"
   ],
   "main": "./dist/extension.cjs",
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
   "contributes": {
     "customEditors": [
       {
@@ -43,12 +45,34 @@
       {
         "command": "minmd.source",
         "title": "MinMD: 使用源码编辑器打开"
+      },
+      {
+        "command": "minmd.document",
+        "title": "MinMD: 文档模式"
+      },
+      {
+        "command": "minmd.reading",
+        "title": "MinMD: 阅读模式"
+      },
+      {
+        "command": "minmd.chooseMode",
+        "title": "MinMD: 切换模式",
+        "icon": "$(book)"
+      },
+      {
+        "command": "minmd.toggleOutline",
+        "title": "MinMD: 展开/收起大纲"
       }
     ],
     "menus": {
       "editor/title": [
         {
           "command": "minmd.open",
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation"
+        },
+        {
+          "command": "minmd.chooseMode",
           "when": "resourceExtname == .md || resourceExtname == .markdown",
           "group": "navigation"
         }
@@ -60,6 +84,33 @@
           "group": "open"
         }
       ]
+    },
+    "configuration": {
+      "title": "MinMD",
+      "properties": {
+        "minmd.mode": {
+          "type": "string",
+          "enum": [
+            "document",
+            "reading",
+            "source"
+          ],
+          "enumDescriptions": [
+            "所见即所得文档编辑",
+            "只读阅读",
+            "VS Code 原生源码编辑"
+          ],
+          "default": "document",
+          "scope": "application",
+          "description": "所有 Markdown 文件统一跟随的模式，切换时自动记忆。"
+        },
+        "minmd.outlineOpen": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "统一展开或收起 MinMD 文档/阅读模式的大纲。"
+        }
+      }
     }
   },
   "scripts": {
@@ -69,7 +120,10 @@
     "test": "vitest run",
     "package": "npm run build && node scripts/package.mjs",
     "test:host": "node scripts/test-host.mjs",
-    "test:scroll": "node scripts/test-scroll.mjs"
+    "test:scroll": "node scripts/test-scroll.mjs",
+    "test:outline": "node scripts/test-outline.mjs",
+    "test:search-scroll": "node scripts/test-search-scroll.mjs",
+    "test:preferences-host": "node scripts/test-preferences-host.mjs"
   },
   "dependencies": {
     "@tiptap/core": "3.32.0",

@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { importImage, readEmbed, readImage, relativeReference, resolveReference } from './resources';
+import { SharedPreferences } from './preferences';
 export const viewType = 'minmd.document';
 // One queue per TextDocument makes edits from multiple views deterministic.
 export class MinmdProvider implements vscode.CustomTextEditorProvider {
@@ -10,7 +11,8 @@ export class MinmdProvider implements vscode.CustomTextEditorProvider {
   private views = new Map<string, Set<() => void>>();
   private queues = new Map<string, Promise<unknown>>();
   private origins = new Map<string, { client: string; seq: number }>();
-  constructor(private context: vscode.ExtensionContext) {}
+  constructor(private context: vscode.ExtensionContext, private preferences?: SharedPreferences) {}
+  drain = async (uri: vscode.Uri) => { await this.queues.get(uri.toString()); };
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel) {
     const client = randomBytes(12).toString('hex'); const key = document.uri.toString();
     panel.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview')] };
@@ -28,10 +30,20 @@ export class MinmdProvider implements vscode.CustomTextEditorProvider {
       if (event.document === document) void send({ own: this.origins.get(key)?.client === client, seq: this.origins.get(key)?.seq });
     });
     const saved = vscode.workspace.onDidSaveTextDocument(doc => { if (doc === document) void send({ saved: true }); });
+    const visibilityChanged = panel.onDidChangeViewState?.(event => { if (event.webviewPanel.visible && this.preferences) void panel.webview.postMessage({ type: 'preferences', preferences: this.preferences.current() }); });
+    const preferencesChanged = this.preferences?.onDidChange(preferences => { void panel.webview.postMessage({ type: 'preferences', preferences }); });
     const receiver = panel.webview.onDidReceiveMessage((message: unknown) => {
       if (!message || typeof message !== 'object') return;
       const m = message as Record<string, any>;
-      if (m.type === 'ready') { ready = true; void send(); return; }
+      if (m.type === 'ready') {
+        ready = true; void send(this.preferences ? { preferences: this.preferences.current() } : {});
+        if (this.preferences) void this.preferences.update({}).catch(error => panel.webview.postMessage({ type: 'preferences', preferences: this.preferences!.current(), error: String(error) }));
+        return;
+      }
+      if (m.type === 'preferences' && m.patch && this.preferences) {
+        void this.preferences.update({ ...(m.patch.mode !== undefined ? { mode: m.patch.mode } : {}), ...(m.patch.outlineOpen !== undefined ? { outlineOpen: m.patch.outlineOpen } : {}) }).catch(error => panel.webview.postMessage({ type: 'preferences', preferences: this.preferences!.current(), error: String(error) }));
+        return;
+      }
       if (m.type === 'edit' && typeof m.text === 'string' && typeof m.baseText === 'string' && Number.isSafeInteger(m.seq)) {
         const queued = (this.queues.get(key) ?? Promise.resolve()).then(async () => {
           if (document.isClosed) return;
@@ -58,12 +70,14 @@ export class MinmdProvider implements vscode.CustomTextEditorProvider {
         })();
       }
     });
-    panel.onDidDispose(() => { change.dispose(); saved.dispose(); receiver.dispose(); views.delete(navigate); if (!views.size) this.views.delete(key); });
+    panel.onDidDispose(() => { change.dispose(); saved.dispose(); receiver.dispose(); preferencesChanged?.dispose(); visibilityChanged?.dispose(); views.delete(navigate); if (!views.size) this.views.delete(key); });
   }
   private async request(document: vscode.TextDocument, method: string, args: Record<string, any>) {
     switch (method) {
       case 'save': return document.save();
-      case 'source': return vscode.commands.executeCommand('vscode.openWith', document.uri, 'default');
+      case 'source':
+        if (this.preferences) { await this.preferences.update({ mode: 'source' }); return; }
+        return vscode.commands.executeCommand('vscode.openWith', document.uri, 'default');
       case 'image': return readImage(document.uri, String(args.reference));
       case 'embed': return readEmbed(document.uri, String(args.reference));
       case 'importImage':
@@ -79,7 +93,8 @@ export class MinmdProvider implements vscode.CustomTextEditorProvider {
         if (uri.scheme !== document.uri.scheme || uri.authority !== document.uri.authority) throw new Error('不支持此链接类型');
         const resource = uri.with({ fragment: '' });
         if (uri.fragment) this.anchors.set(resource.toString(), uri.fragment);
-        await vscode.commands.executeCommand('vscode.openWith', resource, /\.(md|markdown)$/i.test(resource.path) ? viewType : 'default');
+        if (this.preferences && /\.(md|markdown)$/i.test(resource.path)) await this.preferences.open(resource);
+        else await vscode.commands.executeCommand('vscode.openWith', resource, /\.(md|markdown)$/i.test(resource.path) ? viewType : 'default');
         this.views.get(resource.toString())?.forEach(navigate => navigate()); return null;
       }
       case 'clipboard': return vscode.env.clipboard.writeText(String(args.text));
@@ -106,15 +121,18 @@ export function minimalEdit(before: string, after: string) {
   return { start, end, text: after.slice(start, next) };
 }
 export function activate(context: vscode.ExtensionContext) {
-  context.subscriptions.push(vscode.window.registerCustomEditorProvider(viewType, new MinmdProvider(context), { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true }));
+  let provider: MinmdProvider;
+  const preferences = new SharedPreferences(uri => provider?.drain(uri) ?? Promise.resolve());
+  provider = new MinmdProvider(context, preferences);
+  context.subscriptions.push(preferences, vscode.window.registerCustomEditorProvider(viewType, provider, { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true }));
   context.subscriptions.push(vscode.commands.registerCommand('minmd.open', (uri?: vscode.Uri) => {
     const target = uri ?? vscode.window.activeTextEditor?.document.uri;
-    if (target) return vscode.commands.executeCommand('vscode.openWith', target, viewType);
+    if (target) return preferences.open(target);
     return vscode.window.showInformationMessage('请先打开一个 Markdown 文件');
   }));
-  context.subscriptions.push(vscode.commands.registerCommand('minmd.source', (uri?: vscode.Uri) => {
-    const target = uri ?? vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-    const resource = target instanceof vscode.Uri ? target : target instanceof vscode.TabInputCustom ? target.uri : undefined;
-    if (resource) return vscode.commands.executeCommand('vscode.openWith', resource, 'default');
-  }));
+  for (const mode of ['document', 'reading', 'source'] as const) {
+    context.subscriptions.push(vscode.commands.registerCommand(`minmd.${mode}`, async () => { await preferences.update({ mode }); }));
+  }
+  context.subscriptions.push(vscode.commands.registerCommand('minmd.chooseMode', () => preferences.chooseMode()));
+  context.subscriptions.push(vscode.commands.registerCommand('minmd.toggleOutline', () => preferences.update({ outlineOpen: !preferences.current().outlineOpen })));
 }

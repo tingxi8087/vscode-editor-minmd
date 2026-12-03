@@ -7,14 +7,14 @@ import { validLink } from '@/lib/resources';
 export class WorkspaceModel {
   tabs: DocumentTab[] = [];
   activeId: string | null = null;
-  busy = false; closing = false; error = ''; conflict: DocumentMessage | null = null;
+  busy = false; closing = false; switchingToSource = false; error = ''; conflict: DocumentMessage | null = null;
   pending = new Set<number>(); private sequence = 0; private revision = 0; private hostVersion = -1;
   private listeners = new Set<() => void>(); private disposed = false;
   subscribe = (callback: () => void) => { this.listeners.add(callback); return () => { this.listeners.delete(callback); }; };
   snapshot = () => this.revision;
   get active() { return this.tabs[0] ?? null; }
   changed() {
-    const tab = this.active; tab?.editor?.setEditable(!tab.reading && !this.busy && !this.conflict, false);
+    const tab = this.active; tab?.editor?.setEditable(!tab.reading && !this.busy && !this.conflict && !this.switchingToSource, false);
     this.revision++; this.listeners.forEach(callback => callback());
   }
   reportError(error: unknown) { this.error = String(error); this.changed(); }

@@ -4,6 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { renderReading, wikiTarget } from '../src/components/MarkdownReader/render';
 import MarkdownReader from '../src/components/MarkdownReader';
 import { unsupportedMarkdown } from '../src/lib/markdown';
+// jsdom has no layout; actual range visibility is covered by the browser regression.
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect = () => new DOMRect();
 vi.mock('../src/components/DocumentEditor/mermaidRenderer', () => ({ renderMermaid: vi.fn(async () => 'data:image/svg+xml;base64,PHN2Zy8+') }));
 afterEach(cleanup);
 const dom = (raw: string) => { const root = document.createElement('div'); root.innerHTML = renderReading(raw).html; return root; };
