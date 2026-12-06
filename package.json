@@ -2,7 +2,7 @@
   "name": "vscode-editor-minmd",
   "displayName": "MinMD 文档编辑器",
   "description": "在 VS Code 中像写文档一样查看和编辑 Markdown，支持表格、代码块、图片和 Mermaid。",
-  "version": "0.1.71",
+  "version": "0.1.72",
   "publisher": "tingxi8087",
   "license": "MIT",
   "engines": {
@@ -178,5 +178,13 @@
     "vite": "^6.1.0",
     "vitest": "^3.2.0"
   },
-  "icon": "media/icon.png"
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tingxi8087/vscode-editor-minmd.git"
+  },
+  "homepage": "https://github.com/tingxi8087/vscode-editor-minmd",
+  "bugs": {
+    "url": "https://github.com/tingxi8087/vscode-editor-minmd/issues"
+  }
 }

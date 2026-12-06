@@ -1,10 +1,12 @@
 # MinMD 文档编辑器
 
-在 VS Code 里像写文档一样查看、编辑 Markdown。基于 [editor-minmd](https://github.com/tingxi8087/editor-minmd) 的 React / Tiptap 文档编辑器，保留已有正文交互。
+在 VS Code 里直接编辑排版好的 Markdown，在同一标签页切换文档、阅读和源码。支持大纲导航、表格编辑和 Mermaid 图表，修改保存到本地 Markdown 文件。
+
+![MinMD 文档模式下的大纲、任务清单和表格](docs/editor-preview.png)
 
 ## 安装与使用
 
-1. 从 [GitHub Release](https://github.com/tingxi8087/vscode-editor-minmd/releases/tag/v0.1.71) 下载 VSIX，在 VS Code 扩展面板的「… → 从 VSIX 安装」选择 `minmd-0.1.71.vsix`。
+1. 在 VS Code 扩展面板搜索 `@id:tingxi8087.vscode-editor-minmd` 并安装，也可以打开 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=tingxi8087.vscode-editor-minmd)。离线安装可从 [GitHub Releases](https://github.com/tingxi8087/vscode-editor-minmd/releases/latest) 下载 VSIX，在扩展面板的「…」中选择「从 VSIX 安装」。
 2. 在资源管理器右键 `.md` / `.markdown` 文件，选择「MinMD: 使用文档编辑器打开」；也可通过编辑器「重新打开方式」选择「MinMD 文档编辑器」。
 3. 直接编辑排版后的正文，用 `Ctrl/Cmd+S` 保存。
 
@@ -61,7 +63,7 @@ npm run test:host
 npm run package
 ```
 
-按 F5 在扩展开发窗口调试（构建后）。发布包位于 `releases/0.1.71/minmd-0.1.71.vsix`。
+按 F5 在扩展开发窗口调试（构建后）。发布包位于 `releases/0.1.72/minmd-0.1.72.vsix`。
 
 源码采用 MIT 许可；迁移自 editor-minmd 的组件保留原有许可与第三方声明，见 `THIRD_PARTY_NOTICES.md`。
 
