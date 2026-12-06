@@ -32,26 +32,26 @@ export async function run() {
   const code=vscode.Uri.file(path.join(folder,'keep-focus.ts'));await writeFile(code.fsPath,'export const keepFocus = true;');
   await vscode.window.showTextDocument(code,{viewColumn:groupB.viewColumn,preview:false});
   await vscode.commands.executeCommand('minmd.source');
-  await until(()=>groupA.activeTab?.input instanceof vscode.TabInputText&&uriOf(groupA.activeTab)===a.toString(),'visible A native');
+  await until(()=>groupA.activeTab?.input instanceof vscode.TabInputCustom&&uriOf(groupA.activeTab)===a.toString(),'visible A custom');
   await pause(700);
   assert.equal(uriOf(vscode.window.tabGroups.activeTabGroup.activeTab),code.toString());
   assert.equal(docA.getText(),expectedA);assert.equal(docA.isDirty,true);assert.equal(groupA.tabs.filter(tab=>uriOf(tab)===a.toString()).length,1);results.push('切源码保留未保存 A，其他组非 Markdown 标签保持焦点');
   await vscode.commands.executeCommand('vscode.openWith',b,'minmd.document',{viewColumn:groupB.viewColumn,preview:false});
-  await until(()=>groupB.activeTab?.input instanceof vscode.TabInputText&&uriOf(groupB.activeTab)===b.toString(),'B follows source');
+  await until(()=>groupB.activeTab?.input instanceof vscode.TabInputCustom&&uriOf(groupB.activeTab)===b.toString(),'B follows source');
   assert.equal(docB.getText(),expectedB);assert.equal(docB.isDirty,true);results.push('原先隐藏的 B 显示时跟随源码，未保存正文保留');
   await vscode.commands.executeCommand('minmd.document');
   await until(()=>groupA.activeTab?.input instanceof vscode.TabInputCustom&&groupB.activeTab?.input instanceof vscode.TabInputCustom,'both document');
   assert.equal(uriOf(vscode.window.tabGroups.activeTabGroup.activeTab),b.toString());assert.equal(docA.getText(),expectedA);assert.equal(docB.getText(),expectedB);
   results.push('从源码切回文档，两个可见组统一切换且活动文件不变');
   await docA.save();await docB.save();await vscode.commands.executeCommand('minmd.source');
-  await until(()=>groupA.activeTab?.input instanceof vscode.TabInputText&&groupB.activeTab?.input instanceof vscode.TabInputText,'both source final');
+  await until(()=>groupA.activeTab?.input instanceof vscode.TabInputCustom&&groupB.activeTab?.input instanceof vscode.TabInputCustom,'both source final');
   assert.equal(config().inspect('mode')?.globalValue,'source');assert.equal(config().inspect('outlineOpen')?.globalValue,false);
  } else {
   assert.equal(config().get('outlineOpen'),false);
   assert.equal(config().get('mode'),phase==='sourceRestart'?'source':'reading');
-  await vscode.commands.executeCommand('vscode.openWith',c,phase==='sourceRestart'?'minmd.document':'default',{preview:false});
-  await until(()=>uriOf(vscode.window.tabGroups.activeTabGroup.activeTab)===c.toString()&&(phase==='sourceRestart'?vscode.window.tabGroups.activeTabGroup.activeTab?.input instanceof vscode.TabInputText:vscode.window.tabGroups.activeTabGroup.activeTab?.input instanceof vscode.TabInputCustom),'restart preferred editor');
-  results.push(phase==='sourceRestart'?'重启后源码与大纲偏好保留，新 C 自动使用原生源码':'再次重启后阅读与大纲偏好保留，新 C 自动使用 MinMD');
+  await vscode.commands.executeCommand('vscode.openWith',c,'default',{preview:false});
+  await until(()=>uriOf(vscode.window.tabGroups.activeTabGroup.activeTab)===c.toString()&&vscode.window.tabGroups.activeTabGroup.activeTab?.input instanceof vscode.TabInputCustom,'restart preferred editor');
+  results.push(phase==='sourceRestart'?'重启后源码与大纲偏好保留，新 C 自动使用内置源码':'再次重启后阅读与大纲偏好保留，新 C 自动使用 MinMD');
   if(phase==='sourceRestart')await vscode.commands.executeCommand('minmd.reading');
  }
  await writeFile(path.join(base,`preferences-host-${phase}.json`),JSON.stringify(results,null,2));console.log('PREFERENCES_HOST_PASSED',phase,results);

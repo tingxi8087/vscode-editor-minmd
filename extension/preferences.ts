@@ -57,9 +57,8 @@ export class SharedPreferences implements vscode.Disposable {
     await this.drain(uri);
     const operation = this.routing.then(async () => {
       const group = vscode.window.tabGroups.activeTabGroup, tab = group.activeTab;
-      const mode = this.current().mode;
-      if (tab && markdownUri(tab)?.toString() === uri.toString() && (tab.input instanceof vscode.TabInputCustom) !== (mode !== 'source')) await this.replaceTab(group, tab, mode);
-      else await vscode.commands.executeCommand('vscode.openWith', uri, mode === 'source' ? 'default' : customView);
+      if (tab && markdownUri(tab)?.toString() === uri.toString() && tab.input instanceof vscode.TabInputText) await this.replaceTab(group, tab);
+      else await vscode.commands.executeCommand('vscode.openWith', uri, customView);
     });
     this.routing = operation.catch(() => {}); return operation;
   }
@@ -90,12 +89,10 @@ export class SharedPreferences implements vscode.Disposable {
     for (const group of vscode.window.tabGroups.all) {
       const tab = group.activeTab, uri = markdownUri(tab);
       if (!tab || !uri) continue;
-      const mode = this.current().mode;
-      const custom = tab.input instanceof vscode.TabInputCustom;
-      if (custom === (mode !== 'source')) continue;
+      if (tab.input instanceof vscode.TabInputCustom) continue;
       await this.drain(uri);
-      if (this.disposed || group.activeTab !== tab || this.current().mode !== mode) continue;
-      await this.replaceTab(group, tab, mode);
+      if (this.disposed || group.activeTab !== tab) continue;
+      await this.replaceTab(group, tab);
     }
   }
   private async focusGroup(group: vscode.TabGroup) {
@@ -103,14 +100,14 @@ export class SharedPreferences implements vscode.Disposable {
     if (!ordinal) throw new Error('当前编辑器分组无法切换模式');
     await vscode.commands.executeCommand(`workbench.action.focus${ordinal}EditorGroup`);
   }
-  private async replaceTab(group: vscode.TabGroup, tab: vscode.Tab, mode: MarkdownMode) {
+  private async replaceTab(group: vscode.TabGroup, tab: vscode.Tab) {
     const focusedGroup = vscode.window.tabGroups.activeTabGroup, focusedTab = focusedGroup.activeTab;
     try {
       if (focusedGroup !== group) await this.focusGroup(group);
-      if (group.activeTab !== tab || this.current().mode !== mode) return;
+      if (group.activeTab !== tab) return;
       // The built-in Reopen With action transfers the dirty TextDocument. Closing a
       // CustomTextEditor tab ourselves can soft-revert it, even with a native tab open.
-      await vscode.commands.executeCommand('reopenActiveEditorWith', mode === 'source' ? 'default' : customView);
+      await vscode.commands.executeCommand('reopenActiveEditorWith', customView);
     } finally {
       if (focusedGroup !== group && focusedGroup.activeTab === focusedTab && vscode.window.tabGroups.activeTabGroup === group) await this.focusGroup(focusedGroup);
     }

@@ -7,14 +7,15 @@ import { validLink } from '@/lib/resources';
 export class WorkspaceModel {
   tabs: DocumentTab[] = [];
   activeId: string | null = null;
-  busy = false; closing = false; switchingToSource = false; error = ''; conflict: DocumentMessage | null = null;
+  busy = false; closing = false; sourceMode = false; error = ''; conflict: DocumentMessage | null = null;
+  private sourceBasis = '';
   pending = new Set<number>(); private sequence = 0; private revision = 0; private hostVersion = -1;
   private listeners = new Set<() => void>(); private disposed = false;
   subscribe = (callback: () => void) => { this.listeners.add(callback); return () => { this.listeners.delete(callback); }; };
   snapshot = () => this.revision;
   get active() { return this.tabs[0] ?? null; }
   changed() {
-    const tab = this.active; tab?.editor?.setEditable(!tab.reading && !this.busy && !this.conflict && !this.switchingToSource, false);
+    const tab = this.active; tab?.editor?.setEditable(!tab.reading && !this.busy && !this.conflict && !this.sourceMode, false);
     this.revision++; this.listeners.forEach(callback => callback());
   }
   reportError(error: unknown) { this.error = String(error); this.changed(); }
@@ -39,6 +40,7 @@ export class WorkspaceModel {
     this.active?.editor?.destroy();
     const envelope = unpackMarkdown(message.text); const unsupported = unsupportedMarkdown(envelope.body);
     const tab: DocumentTab = { id: 'document', path: message.base, resourceBase: message.base, mode: 'document', editor: null, raw: message.text, dirty: message.dirty, name: message.name, reading: unsupported ? true : reading, scrollTop, unsupported, envelope, basis: '', basisText: message.text };
+    if (this.sourceMode) this.sourceBasis = tab.raw;
     this.tabs = [tab]; this.activeId = tab.id;
     if (!unsupported) {
       tab.editor = new Editor({
@@ -73,6 +75,20 @@ export class WorkspaceModel {
       tab.editor.view.dispatch(tab.editor.state.tr.setMeta('preventUpdate', true).setMeta('addToHistory', false));
       tab.basis = JSON.stringify(tab.editor.getJSON());
     }
+    this.changed();
+  }
+  setSourceMode(source: boolean) {
+    if (source === this.sourceMode) return;
+    this.sourceMode = source;
+    const tab = this.active;
+    if (source && tab) this.sourceBasis = tab.raw;
+    if (!source && tab && tab.raw !== this.sourceBasis) {
+      this.load({ type: 'document', text: tab.raw, base: tab.resourceBase, name: tab.name, dirty: tab.dirty, version: this.hostVersion });
+    } else this.changed();
+  }
+  editSource(text: string) {
+    if (!this.sourceMode || this.conflict) return;
+    this.submit(text);
     this.changed();
   }
   private submit(text: string) {

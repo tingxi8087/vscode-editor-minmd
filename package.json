@@ -2,7 +2,7 @@
   "name": "vscode-editor-minmd",
   "displayName": "MinMD 文档编辑器",
   "description": "在 VS Code 中像写文档一样查看和编辑 Markdown，支持表格、代码块、图片和 Mermaid。",
-  "version": "0.1.4",
+  "version": "0.1.7",
   "publisher": "tingxi8087",
   "license": "MIT",
   "engines": {
@@ -98,7 +98,7 @@
           "enumDescriptions": [
             "所见即所得文档编辑",
             "只读阅读",
-            "VS Code 原生源码编辑"
+            "MinMD 内置 Markdown 源码编辑"
           ],
           "default": "document",
           "scope": "application",
@@ -108,7 +108,7 @@
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "description": "统一展开或收起 MinMD 文档/阅读模式的大纲。"
+          "description": "统一展开或收起 MinMD 的大纲。"
         }
       }
     }
@@ -126,6 +126,10 @@
     "test:preferences-host": "node scripts/test-preferences-host.mjs"
   },
   "dependencies": {
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
     "@tiptap/core": "3.32.0",
     "@tiptap/extension-code-block-lowlight": "3.32.0",
     "@tiptap/extension-image": "^3.32.0",
@@ -137,6 +141,7 @@
     "@tiptap/pm": "3.32.0",
     "@tiptap/react": "3.32.0",
     "@tiptap/starter-kit": "3.32.0",
+    "codemirror": "^6.0.2",
     "dompurify": "^3.4.17",
     "highlight.js": "^11.11.1",
     "katex": "^0.19.0",
@@ -161,17 +166,17 @@
     "@types/node": "^22.10.5",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@types/vscode": "^1.95.0",
     "@vitejs/plugin-react": "^4.5.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.0",
     "jsdom": "^26.1.0",
     "less": "^4.2.1",
+    "playwright": "^1.56.0",
     "typescript": "~5.7.2",
     "vite": "^6.1.0",
-    "vitest": "^3.2.0",
-    "@types/vscode": "^1.95.0",
-    "@vscode/vsce": "^3.6.0",
-    "@vscode/test-electron": "^2.5.2",
-    "playwright": "^1.56.0",
-    "esbuild": "^0.25.0"
+    "vitest": "^3.2.0"
   },
   "icon": "media/icon.png"
 }

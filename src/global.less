@@ -98,3 +98,26 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--vscode-foc
 .formatbar { flex-wrap: wrap; padding: 3px 8px; }
 @media(max-width: 500px) { .document-name, .toolbar-note { display: none; } .find-button { margin-left: auto; } .tool-divider { margin: 0 2px; } }
 @media(prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+.source-editor { flex: 1; min-height: 0; overflow: hidden; }
+.source-editor .cm-editor { height: 100%; color: var(--ink); }
+.source-editor .cm-scroller { font-family: var(--vscode-editor-font-family, monospace); font-size: var(--vscode-editor-font-size, 14px); overflow: auto; }
+.source-editor .cm-gutters, .source-editor .cm-panels { background: var(--desk); color: var(--secondary); border-color: var(--line); }
+.source-editor .cm-content { caret-color: var(--ink); }
+.source-editor .cm-cursor { border-left-color: var(--ink); }
+
+.source-editor {
+  --source-selection: var(--vscode-editor-selectionBackground, #add6ff);
+  --source-inactive-selection: var(--vscode-editor-inactiveSelectionBackground, #e5ebf1);
+  .dark & {
+    --source-selection: var(--vscode-editor-selectionBackground, #264f78);
+    --source-inactive-selection: var(--vscode-editor-inactiveSelectionBackground, #3a3d41);
+  }
+  .cm-editor .cm-selectionBackground { background-color: var(--source-inactive-selection); }
+  .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background-color: var(--source-selection); }
+  .cm-editor .cm-activeLine { background-color: color-mix(in srgb, var(--vscode-editor-lineHighlightBackground, transparent) 50%, transparent); }
+  .cm-editor .cm-activeLineGutter {
+    background-color: var(--vscode-editor-lineHighlightBackground, transparent);
+    color: var(--vscode-editorLineNumber-activeForeground, var(--ink));
+  }
+}

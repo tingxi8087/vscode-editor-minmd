@@ -69,10 +69,16 @@ describe('document outline', () => {
   await act(async()=>receive({...message('# 普通文档\n',2),preferences:{mode:'document',outlineOpen:false}}));
   expect(document.querySelector('.tiptap[contenteditable=true]')).toBeTruthy();
  });
- it('stops rich editing during the native source transition and restores it on a document preference',async()=>{
+ it('edits Markdown in place and renders the unsaved source on return',async()=>{
   await open('# 标题\n'); fireEvent.click(screen.getByRole('button',{name:'源码'}));
-  expect(document.querySelector('.tiptap[contenteditable=false]')).toBeTruthy();
+  const content = screen.getByRole('textbox',{name:'Markdown 源码'});
+  expect(content.textContent).toContain('# 标题');
   expect(post).toHaveBeenLastCalledWith({type:'preferences',patch:{mode:'source'}});
+  const editor = (await import('@codemirror/view')).EditorView.findFromDOM(content)!;
+  act(() => editor.dispatch({ changes: { from: 2, to: 4, insert: '新标题' } }));
+  expect(post).toHaveBeenCalledWith(expect.objectContaining({type:'edit',text:'# 新标题\n'}));
+  fireEvent.click(screen.getByRole('button',{name:'阅读'}));
+  expect(document.querySelector('.markdown-reading h1')?.textContent).toBe('新标题');
   await act(async()=>receivePreferences({type:'preferences',preferences:{mode:'document',outlineOpen:true}}));
   expect(document.querySelector('.tiptap[contenteditable=true]')).toBeTruthy();
  });

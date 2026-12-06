@@ -6,7 +6,7 @@ const port=5176;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'ignore'});
 const paragraphs=Array.from({length:30},(_,i)=>`正文段落 ${i}。\n\n`).join('');
-const markdown='# 总览\n\n## 重复\n\n'+paragraphs+'### 细节\n\n'+paragraphs+'## 重复\n\n底部正文\n\n```md\n# 代码示例不是标题\n```\n';
+const markdown='# 总览\n\n## 重复\n\n'+paragraphs+'### 细节\n\n'+paragraphs+'## 重复\n\n'+paragraphs+'底部正文\n\n```md\n# 代码示例不是标题\n```\n';
 let browser;
 try {
  await mkdir('artifacts',{recursive:true});await writeFile('artifacts/outline-fixture.md',markdown);
@@ -37,6 +37,24 @@ try {
  await jumpLast('文档模式');
  await page.getByRole('button',{name:'阅读',exact:true}).click();await page.locator('.markdown-reading').waitFor();
  await jumpLast('阅读模式');
+ await page.getByRole('button',{name:'切换大纲'}).click();
+ await page.evaluate(()=>{const s=document.querySelector('.document-scroll');s.scrollBy({top:document.querySelectorAll('.document-pane h2')[1].getBoundingClientRect().top-s.getBoundingClientRect().top-80,behavior:'instant'});});
+ const expectedOffset=await page.evaluate(()=>document.querySelectorAll('.document-pane h2')[1].getBoundingClientRect().top-document.querySelector('.document-scroll').getBoundingClientRect().top);
+ for(const name of ['源码','文档','源码','阅读','文档','阅读']){
+  await page.getByRole('button',{name,exact:true}).click();
+  await pause(200);
+  await page.waitForFunction(({isSource,expectedOffset})=>{
+    const scroller=document.querySelector(isSource?'.cm-scroller':'.document-scroll');
+    if(!scroller||scroller.scrollTop<500)return false;
+    const target=isSource?Array.from(document.querySelectorAll('.cm-line')).find(el=>el.textContent==='## 重复'):document.querySelectorAll('.document-pane .tiptap h2')[1];
+    if(!target)return false;
+    const distance=target.getBoundingClientRect().top-scroller.getBoundingClientRect().top;
+    return Math.abs(distance-expectedOffset)<8;
+  },{isSource:name==='源码',expectedOffset},{timeout:5000});
+ }
+ await page.getByRole('button',{name:'切换大纲'}).click();
+ results.push('大纲关闭时，六个模式切换方向都保留第二个同名标题的位置');
+
  assert.equal(await page.evaluate(()=>window.__outlineMessages.filter(message=>message.type==='edit').length),0);
  results.push('打开大纲、定位和切换模式均不修改正文');
  await page.getByRole('button',{name:'切换大纲'}).click();assert.equal(await nav.count(),0);
