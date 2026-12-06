@@ -4,7 +4,7 @@
 
 ## 安装与使用
 
-1. 在 VS Code 扩展面板的「… → 从 VSIX 安装」选择 `minmd-0.1.7.vsix`。
+1. 从 [GitHub Release](https://github.com/tingxi8087/vscode-editor-minmd/releases/tag/v0.1.71) 下载 VSIX，在 VS Code 扩展面板的「… → 从 VSIX 安装」选择 `minmd-0.1.71.vsix`。
 2. 在资源管理器右键 `.md` / `.markdown` 文件，选择「MinMD: 使用文档编辑器打开」；也可通过编辑器「重新打开方式」选择「MinMD 文档编辑器」。
 3. 直接编辑排版后的正文，用 `Ctrl/Cmd+S` 保存。
 
@@ -61,7 +61,7 @@ npm run test:host
 npm run package
 ```
 
-按 F5 在扩展开发窗口调试（构建后）。发布包位于 `releases/0.1.7/minmd-0.1.7.vsix`。
+按 F5 在扩展开发窗口调试（构建后）。发布包位于 `releases/0.1.71/minmd-0.1.71.vsix`。
 
 源码采用 MIT 许可；迁移自 editor-minmd 的组件保留原有许可与第三方声明，见 `THIRD_PARTY_NOTICES.md`。
 
